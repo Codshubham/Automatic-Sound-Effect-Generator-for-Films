@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Sound Effect Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 AI Sound Effect Generator</h1>
+            <p>Create professional sound effects for your films using AI</p>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="soundType">Sound Type:</label>
+                <select id="soundType">
+                    <option value="explosion">Explosion</option>
+                    <option value="impact">Impact/Hit</option>
+                    <option value="scifi">Sci-Fi</option>
+                    <option value="ambient">Ambient</option>
+                    <option value="laser">Laser</option>
+                    <option value="thunder">Thunder</option>
+                    <option value="boom">Boom</option>
+                    <option value="door">Door</option>
+                    <option value="gunshot">Gunshot</option>
+                    <option value="magical">Magical</option>
+                    <option value="drums">Drums</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="duration">Duration (seconds):</label>
+                <input type="range" id="duration" min="0.5" max="10" step="0.1" value="2.0">
+                <span id="durationValue">2.0s</span>
+            </div>
+
+            <div class="control-group">
+                <label for="intensity">Intensity:</label>
+                <input type="range" id="intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                <span id="intensityValue">0.5</span>
+            </div>
+
+            <div class="buttons">
+                <button id="previewBtn" class="btn preview">🎵 Preview</button>
+                <button id="generateBtn" class="btn generate">⬇️ Download</button>
+                <button id="randomBtn" class="btn random">🎲 Random</button>
+            </div>
+        </div>
+
+        <div class="audio-player" id="audioPlayer" style="display: none;">
+            <h3>Preview</h3>
+            <audio id="previewAudio" controls></audio>
+        </div>
+
+        <div class="info">
+            <h3>About</h3>
+            <p>This AI-powered sound effect generator uses advanced audio synthesis techniques to create realistic sound effects for films and videos.</p>
+            <p>Features:</p>
+            <ul>
+                <li>🎯 Multiple sound categories</li>
+                <li>⚡ Real-time AI generation</li>
+                <li>🎛️ Customizable parameters</li>
+                <li>💾 Instant download</li>
+                <li>🎧 Live preview</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Update slider values
+        document.getElementById('duration').addEventListener('input', function() {
+            document.getElementById('durationValue').textContent = this.value + 's';
+        });
+
+        document.getElementById('intensity').addEventListener('input', function() {
+            document.getElementById('intensityValue').textContent = this.value;
+        });
+
+        // Preview button
+        document.getElementById('previewBtn').addEventListener('click', function() {
+            generateSound(true);
+        });
+
+        // Generate button
+        document.getElementById('generateBtn').addEventListener('click', function() {
+            generateSound(false);
+        });
+
+        // Random button
+        document.getElementById('randomBtn').addEventListener('click', function() {
+            // Randomize parameters
+            const soundTypes = ['explosion', 'impact', 'scifi', 'ambient', 'laser', 'thunder', 
+                               'boom', 'door', 'gunshot', 'magical', 'drums'];
+            const randomType = soundTypes[Math.floor(Math.random() * soundTypes.length)];
+            const randomDuration = (Math.random() * 9.5 + 0.5).toFixed(1);
+            const randomIntensity = (Math.random() * 0.9 + 0.1).toFixed(1);
+
+            document.getElementById('soundType').value = randomType;
+            document.getElementById('duration').value = randomDuration;
+            document.getElementById('intensity').value = randomIntensity;
+            document.getElementById('durationValue').textContent = randomDuration + 's';
+            document.getElementById('intensityValue').textContent = randomIntensity;
+
+            generateSound(true);
+        });
+
+        function generateSound(isPreview) {
+            const soundType = document.getElementById('soundType').value;
+            const duration = document.getElementById('duration').value;
+            const intensity = document.getElementById('intensity').value;
+
+            const formData = new FormData();
+            formData.append('sound_type', soundType);
+            formData.append('duration', duration);
+            formData.append('intensity', intensity);
+
+            const endpoint = isPreview ? '/preview_sound' : '/generate_sound';
+
+            if (isPreview) {
+                fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('Error: ' + data.error);
+                    } else {
+                        const audioPlayer = document.getElementById('audioPlayer');
+                        const previewAudio = document.getElementById('previewAudio');
+                        previewAudio.src = data.preview_url;
+                        audioPlayer.style.display = 'block';
+                        previewAudio.play();
+                    }
+                })
+                .catch(error => {
+                    alert('Error generating preview: ' + error);
+                });
+            } else {
+                // For download, submit form directly
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = endpoint;
+                
+                const typeInput = document.createElement('input');
+                typeInput.type = 'hidden';
+                typeInput.name = 'sound_type';
+                typeInput.value = soundType;
+                form.appendChild(typeInput);
+                
+                const durationInput = document.createElement('input');
+                durationInput.type = 'hidden';
+                durationInput.name = 'duration';
+                durationInput.value = duration;
+                form.appendChild(durationInput);
+                
+                const intensityInput = document.createElement('input');
+                intensityInput.type = 'hidden';
+                intensityInput.name = 'intensity';
+                intensityInput.value = intensity;
+                form.appendChild(intensityInput);
+                
+                document.body.appendChild(form);
+                form.submit();
+                document.body.removeChild(form);
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'p':
+                        e.preventDefault();
+                        document.getElementById('previewBtn').click();
+                        break;
+                    case 'd':
+                        e.preventDefault();
+                        document.getElementById('generateBtn').click();
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        document.getElementById('randomBtn').click();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
